@@ -5,6 +5,7 @@ import {
 } from './chords.js';
 import { Metronome, TapTempo } from './metronome.js';
 import { LoopPlayer, fmtTime } from './youtube.js';
+import { fetchVideoInfo, splitVideoTitle } from './meta.js';
 
 const app = document.getElementById('app');
 const metronome = new Metronome();
@@ -282,9 +283,13 @@ function renderEditor(id) {
     ${header(isNew ? 'New song' : 'Edit song', { back: isNew ? '#/' : `#/song/${song.id}` })}
     <main>
       <form id="form" class="form">
+        <label>YouTube link
+          <div class="row tight"><input name="youtube" inputmode="url" placeholder="Paste a YouTube link to fill title &amp; artist" value="${esc(song.youtube)}">
+          <button type="button" class="btn" id="fill" title="Fill title and artist from YouTube">Fill</button></div>
+          <small id="fillmsg"></small>
+        </label>
         <label>Title<input name="title" required value="${esc(song.title)}"></label>
         <label>Artist / source<input name="artist" value="${esc(song.artist)}"></label>
-        <label>YouTube link<input name="youtube" inputmode="url" placeholder="https://youtu.be/…" value="${esc(song.youtube)}"></label>
         <div class="grid3">
           <label>Key
             <div class="row tight"><select name="key">${keyOptions(song.key, { blank: true })}</select>
@@ -325,6 +330,31 @@ function renderEditor(id) {
   });
   const tapper = new TapTempo();
   $('#tap').addEventListener('click', () => { const b = tapper.tap(); if (b) form.bpm.value = b; });
+
+  // Auto-fill title & artist from the YouTube link.
+  // Pasting fills only empty fields; the Fill button overwrites both.
+  let lastLooked = '';
+  const fill = async (overwrite) => {
+    const url = form.youtube.value.trim();
+    const msg = $('#fillmsg');
+    if (!youtubeId(url)) { if (overwrite) msg.textContent = 'Paste a YouTube link first.'; return; }
+    if (!overwrite && (url === lastLooked || (form.title.value && form.artist.value))) return;
+    lastLooked = url;
+    msg.textContent = 'Looking up video…';
+    try {
+      const info = await fetchVideoInfo(url);
+      const { title, artist } = splitVideoTitle(info.videoTitle, info.channel);
+      if (overwrite || !form.title.value.trim()) form.title.value = title;
+      if (overwrite || !form.artist.value.trim()) form.artist.value = artist;
+      msg.textContent = `From YouTube: “${info.videoTitle}”. Edit if it's not quite right.`;
+    } catch (e) {
+      msg.textContent = e.message;
+    }
+  };
+  form.youtube.addEventListener('change', () => fill(false));
+  form.youtube.addEventListener('paste', () => setTimeout(() => fill(false), 0));
+  $('#fill').addEventListener('click', () => fill(true));
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(form));

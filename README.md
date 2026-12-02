@@ -4,6 +4,7 @@ A phone-friendly app for preparing church services: your repertoire, chord chart
 
 ## What version 1 does
 
+- **Auto-fill:** paste a YouTube link and the title and artist fill in from the video. Tap **Fill** to redo it.
 - **Song library:** title, artist, YouTube link, key, BPM, time signature, structure, tags and prep notes. Search by any of them.
 - **Chord charts:** type chords in square brackets, then transpose to any key with one tap. You can switch to **Nashville numbers (1-4-5)** or **lyrics only**, and change the text size.
 - **Key guess:** the "Guess" button suggests the key from the chords in your chart.
@@ -73,6 +74,7 @@ js/app.js             screens and buttons
 js/chords.js          chord parsing, transposition, Nashville numbers, key guess
 js/metronome.js       Web Audio click + tap tempo
 js/youtube.js         YouTube player with speed + A–B loop
+js/meta.js            title/artist lookup from a YouTube link
 js/store.js           saving data on the device + backup
 sw.js                 offline support
 manifest.webmanifest  makes it installable

@@ -15,3 +15,10 @@ t('chart text transpose', () => { assert.equal(C.transposeChartText('[G]Hi [D/F#
 t('multi-chord bracket', () => { assert.equal(C.transposeChartText('[G  D/F#]la', 2, 'A'), '[A  E/G#]la'); });
 t('guess key', () => { assert.equal(C.guessKey('[G]a [C]b [D]c [Em]d [G]e'), 'G'); assert.equal(C.guessKey('[Am]a [F]b [G]c [Am]d'), 'Am'); });
 t('youtube id', () => { for (const u of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ','https://youtu.be/dQw4w9WgXcQ?si=x','https://youtube.com/shorts/dQw4w9WgXcQ','https://m.youtube.com/watch?feature=x&v=dQw4w9WgXcQ']) assert.equal(C.youtubeId(u), 'dQw4w9WgXcQ'); assert.equal(C.youtubeId('nope'), null); });
+
+import { splitVideoTitle as S } from '../js/meta.js';
+t('split: artist - song (official)', () => assert.deepEqual(S('Joyous Celebration - Ngiyabonga Baba (Official Video)', 'Joyous Celebration'), { title: 'Ngiyabonga Baba', artist: 'Joyous Celebration' }));
+t('split: live in brackets', () => assert.deepEqual(S('Spirit Of Praise - Uyangihola [Live] ft. Someone', 'SpiritOfPraiseVEVO'), { title: 'Uyangihola', artist: 'Spirit Of Praise' }));
+t('split: no separator uses channel', () => assert.deepEqual(S('Way Maker (Lyrics)', 'Sinach - Topic'), { title: 'Way Maker', artist: 'Sinach' }));
+t('split: song | artist swapped', () => assert.deepEqual(S('Goodness of God | Bethel Music', 'Bethel Music'), { title: 'Goodness of God', artist: 'Bethel Music' }));
+t('split: trailing noise', () => assert.deepEqual(S('Hillsong Worship - What A Beautiful Name - Live', 'Hillsong Worship'), { title: 'What A Beautiful Name', artist: 'Hillsong Worship' }));

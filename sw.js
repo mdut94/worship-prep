@@ -1,6 +1,6 @@
 // Service worker: caches the app so it opens with no signal (YouTube still needs internet).
 // Bump VERSION whenever you change any file, so phones pick up the update.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'worship-prep-' + VERSION;
 const FILES = [
   './',
@@ -11,6 +11,7 @@ const FILES = [
   'js/chords.js',
   'js/metronome.js',
   'js/youtube.js',
+  'js/meta.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'icons/icon-192.png',
