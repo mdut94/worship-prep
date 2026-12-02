@@ -54,6 +54,7 @@ function tabs(active) {
 // ---------- router ----------
 function route() {
   if (player) { player.destroy(); player = null; }
+  releaseWakeLock();
   const [path, query] = location.hash.replace(/^#/, '').split('?');
   const params = new URLSearchParams(query || '');
   const parts = path.split('/').filter(Boolean);
@@ -66,6 +67,7 @@ function route() {
   if (view === 'sets') return renderSetlists();
   if (view === 'set') return renderSetlist(parts[1]);
   if (view === 'backup') return renderBackup();
+  if (view === 'play') return renderPlayAll(parts[1], params);
   go('#/');
 }
 window.addEventListener('hashchange', route);
@@ -95,6 +97,28 @@ function renderLibrary() {
   };
   $('#search').addEventListener('input', draw);
   draw();
+}
+
+// ---------- chart HTML (shared by song view and play-all) ----------
+function chartHtml(song, key, mode) {
+  const shift = key && song.key ? keyDistance(song.key, key) : 0;
+  let chart = parseChart(song.chart);
+  if (shift) chart = mapChartChords(chart, (c) => transposeChord(c, shift, key));
+  if (mode === 'numbers' && key) chart = mapChartChords(chart, (c) => toNashville(c, key));
+  const hide = mode === 'lyrics';
+  return chart.map((l) => {
+    switch (l.type) {
+      case 'blank': return '<div class="blank"></div>';
+      case 'heading': return `<h3>${esc(l.text)}</h3>`;
+      case 'comment': return `<div class="comment">${esc(l.text)}</div>`;
+      case 'chords': return hide ? '' : `<div class="chordline">${l.tokens.map((t) => t.chord ? `<b>${esc(t.text)}</b>` : esc(t.text)).join('')}</div>`;
+      default: {
+        const hasChords = l.segments.some((sg) => sg.chord);
+        if (!hasChords || hide) return `<div class="ly">${esc(l.segments.map((sg) => sg.text).join('')) || '&nbsp;'}</div>`;
+        return `<div class="line">${l.segments.map((sg) => `<span class="seg"><span class="ch">${esc(sg.chord || '')}</span><span class="lt">${esc(sg.text) || '&nbsp;'}</span></span>`).join('')}</div>`;
+      }
+    }
+  }).join('') || '<p class="muted">No chart yet. Tap Edit to add chords and lyrics.</p>';
 }
 
 // ---------- song view ----------
@@ -187,26 +211,11 @@ function renderSong(id, params) {
   const drawChart = () => {
     const shift = state.key && song.key ? keyDistance(song.key, state.key) : 0;
     $('#shift').textContent = shift ? `${shift > 0 ? '+' : ''}${shift} from ${song.key}` : '';
-    let chart = parseChart(song.chart);
-    if (shift) chart = mapChartChords(chart, (c) => transposeChord(c, shift, state.key));
-    if (state.mode === 'numbers' && state.key) chart = mapChartChords(chart, (c) => toNashville(c, state.key));
     const hide = state.mode === 'lyrics';
     const el = $('#chart');
     el.style.fontSize = state.size + 'px';
     el.classList.toggle('nochords', hide);
-    el.innerHTML = chart.map((l) => {
-      switch (l.type) {
-        case 'blank': return '<div class="blank"></div>';
-        case 'heading': return `<h3>${esc(l.text)}</h3>`;
-        case 'comment': return `<div class="comment">${esc(l.text)}</div>`;
-        case 'chords': return hide ? '' : `<div class="chordline">${l.tokens.map((t) => t.chord ? `<b>${esc(t.text)}</b>` : esc(t.text)).join('')}</div>`;
-        default: {
-          const hasChords = l.segments.some((s) => s.chord);
-          if (!hasChords || hide) return `<div class="ly">${esc(l.segments.map((s) => s.text).join('')) || '&nbsp;'}</div>`;
-          return `<div class="line">${l.segments.map((s) => `<span class="seg"><span class="ch">${esc(s.chord || '')}</span><span class="lt">${esc(s.text) || '&nbsp;'}</span></span>`).join('')}</div>`;
-        }
-      }
-    }).join('') || '<p class="muted">No chart yet. Tap Edit to add chords and lyrics.</p>';
+    el.innerHTML = chartHtml(song, state.key, state.mode);
   };
 
   $$('[data-t]').forEach((b) => b.addEventListener('click', () => {
@@ -397,6 +406,8 @@ function renderSetlist(id) {
         <label>Name<input id="name" value="${esc(list.name)}"></label>
         <label>Date<input id="date" type="date" value="${esc(list.date)}"></label>
       </div>
+      <div class="row" id="playrow"></div>
+      <p class="muted small" id="playnote"></p>
       <ol class="list setitems" id="items"></ol>
       <h2 class="sub">Add songs</h2>
       <input id="pick" type="search" placeholder="Search your songs…" autocomplete="off">
@@ -411,7 +422,18 @@ function renderSetlist(id) {
   $('#notes').addEventListener('change', (e) => { list.notes = e.target.value; persist(); });
   $('#delset').addEventListener('click', () => { if (confirm('Delete this setlist? Songs are kept.')) { store.deleteSetlist(list.id); go('#/sets'); } });
 
+  const drawPlayRow = () => {
+    const ids = list.items.map((it) => youtubeId((store.getSong(it.songId) || {}).youtube)).filter(Boolean);
+    const missing = list.items.length - ids.length;
+    $('#playrow').innerHTML = ids.length ? `
+      <a class="btn" href="#/play/${list.id}">▶ Play all</a>
+      <a class="btn" href="${youtubePlaylistUrl(ids)}" target="_blank" rel="noopener">Open in YouTube ↗</a>` : '';
+    $('#playnote').textContent = !ids.length ? (list.items.length ? 'Add YouTube links to these songs to play the set.' : '')
+      : (missing ? `${missing} song${missing > 1 ? 's have' : ' has'} no YouTube link and will be skipped. ` : '')
+        + 'To keep playing with the screen locked, use “Open in YouTube” in Brave.';
+  };
   const drawItems = () => {
+    drawPlayRow();
     $('.bar .right').innerHTML = list.items.length
       ? `<a class="btn primary" href="#/song/${list.items[0].songId}?set=${list.id}&i=0">▶ Start</a>` : '';
     $('#items').innerHTML = list.items.length ? list.items.map((it, i) => {
@@ -445,6 +467,107 @@ function renderSetlist(id) {
   $('#pick').addEventListener('input', drawPicker);
   drawItems();
   drawPicker();
+}
+
+// ---------- play all ----------
+// Plays every song in a setlist that has a YouTube link, one after another,
+// showing the chart in the setlist key. Keeps the screen awake while open.
+function youtubePlaylistUrl(ids) {
+  // YouTube builds a temporary playlist from up to 50 video IDs.
+  return 'https://www.youtube.com/watch_videos?video_ids=' + ids.slice(0, 50).join(',');
+}
+
+let wakeLock = null;
+let wantWake = false;
+async function requestWakeLock() {
+  wantWake = true;
+  try {
+    if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+    return !!wakeLock;
+  } catch { return false; }
+}
+function releaseWakeLock() {
+  wantWake = false;
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+  // The browser drops the wake lock when you switch away; take it back when you return.
+  if (wantWake && document.visibilityState === 'visible') requestWakeLock();
+});
+
+function renderPlayAll(id, params) {
+  const list = store.getSetlist(id);
+  if (!list) return go('#/sets');
+  const queue = list.items
+    .map((it) => ({ song: store.getSong(it.songId), key: it.key }))
+    .filter((q) => q.song && youtubeId(q.song.youtube));
+  if (!queue.length) return go(`#/set/${id}`);
+  let pos = Math.min(Number(params.get('i') || 0), queue.length - 1);
+  const mode = prefs.get('mode', 'chords');
+  const size = prefs.get('size', 17);
+
+  app.innerHTML = `
+    ${header(list.name, { back: `#/set/${list.id}`, right: `<a class="btn" href="${youtubePlaylistUrl(queue.map((q) => youtubeId(q.song.youtube)))}" target="_blank" rel="noopener">YouTube ↗</a>` })}
+    <main class="song">
+      <section class="panel">
+        <div class="row">
+          <div class="grow"><small id="pcount"></small><b id="ptitle"></b><small id="pmeta"></small></div>
+        </div>
+        <div class="ytwrap"><div id="ytplayer"></div></div>
+        <div class="row">
+          <button class="btn" id="pprev">‹ Prev</button>
+          <button class="btn primary" id="pplay">▶ Play</button>
+          <button class="btn" id="pnext">Next ›</button>
+          <span class="spacer"></span>
+          <label class="toggle"><input type="checkbox" id="pwake" checked> Keep screen on</label>
+        </div>
+        <p class="muted small" id="pmsg">Plays the whole set in order. With the screen locked, YouTube pauses here; use “YouTube ↗” in Brave for that.</p>
+      </section>
+      <div id="upnext" class="muted small"></div>
+      <article class="chart" id="chart" style="font-size:${size}px"></article>
+    </main>`;
+
+  const show = () => {
+    const { song, key } = queue[pos];
+    $('#pcount').textContent = `Song ${pos + 1} of ${queue.length}`;
+    $('#ptitle').textContent = song.title;
+    $('#pmeta').textContent = [song.artist, key && `Key ${key}`, song.bpm && `${song.bpm} bpm`].filter(Boolean).join(' · ');
+    $('#upnext').textContent = queue[pos + 1] ? `Up next: ${queue[pos + 1].song.title}` : 'Last song in the set';
+    $('#chart').innerHTML = chartHtml(song, key || song.key, mode);
+    $('#pprev').disabled = pos === 0;
+    $('#pnext').disabled = pos === queue.length - 1;
+    history.replaceState(null, '', `#/play/${list.id}?i=${pos}`);
+  };
+  const p = player = new LoopPlayer($('#ytplayer'), youtubeId(queue[0].song.youtube), () => {
+    if (player !== p || !$('#pplay')) return;
+    $('#pplay').textContent = p.isPlaying() ? '❚❚ Pause' : '▶ Play';
+  });
+  const goTo = (i, autoplay = true) => {
+    pos = i;
+    show();
+    p.load(youtubeId(queue[pos].song.youtube), autoplay);
+    window.scrollTo(0, 0);
+  };
+  p.onEnded = () => {
+    if (pos < queue.length - 1) goTo(pos + 1);
+    else $('#pmsg').textContent = 'End of the set.';
+  };
+  show();
+  p.init().then(() => { if (pos > 0) p.load(youtubeId(queue[pos].song.youtube), false); })
+    .catch((err) => { if (player === p) $('#pmsg').textContent = err.message; });
+
+  $('#pprev').addEventListener('click', () => pos > 0 && goTo(pos - 1));
+  $('#pnext').addEventListener('click', () => pos < queue.length - 1 && goTo(pos + 1));
+  $('#pplay').addEventListener('click', () => p.togglePlay());
+  const wake = $('#pwake');
+  const applyWake = async () => {
+    if (wake.checked) {
+      const ok = await requestWakeLock();
+      if (!ok) { wake.checked = false; wake.disabled = true; wake.parentElement.title = 'Not supported in this browser'; }
+    } else releaseWakeLock();
+  };
+  wake.addEventListener('change', applyWake);
+  applyWake();
 }
 
 // ---------- backup ----------

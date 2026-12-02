@@ -11,6 +11,8 @@ A phone-friendly app for preparing church services: your repertoire, chord chart
 - **YouTube study player:** play the reference video inside the app, slow it to 0.5× or 0.75×, jump ±5 seconds, and **loop a section (A–B)** to learn parts by ear.
 - **Click:** an accurate metronome at the song's BPM, with an accent on beat one, a tap-tempo button and a visual beat indicator.
 - **Setlists:** build a service, set the key for each song for that service only, reorder songs, then press **▶ Start** and use Prev/Next to move through the service.
+- **Play all:** play a whole setlist's YouTube references in order. It moves to the next song automatically, shows each chart in the service key, and keeps the screen awake.
+- **Open in YouTube:** sends the whole setlist to YouTube as one playlist. Open it in **Brave** with background play turned on (Settings → Media) to keep listening with the screen locked.
 - **Backup:** export and import a JSON file to back up your data or move it between your phone and PC.
 
 ## Chart format
@@ -62,6 +64,7 @@ Edit the code, commit and push. Then **change `VERSION` in `sw.js`** (for exampl
 
 - **Data lives on each device.** Your phone and PC each have their own library. Use **Backup → Export** on one and **Import (merge)** on the other. Export regularly; clearing the browser's data deletes your songs.
 - **iPhone:** if the silent switch is on, the click can be muted. Flip it off.
+- **Screen-locked playback:** YouTube pauses its embedded player when the screen locks, and a web app can't override that. Use **Open in YouTube** in Brave for that.
 - **YouTube** needs internet. Everything else works offline once the app has loaded once.
 - Charts are your own transcriptions. Keep them private and don't publish copyrighted lyrics.
 

@@ -28,6 +28,7 @@ export class LoopPlayer {
     this.loopB = null;
     this.looping = false;
     this._poll = null;
+    this.onEnded = null;
   }
 
   async init() {
@@ -38,7 +39,10 @@ export class LoopPlayer {
         playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
         events: {
           onReady: () => resolve(),
-          onStateChange: () => this.onState(),
+          onStateChange: (e) => {
+            if (e.data === 0 && this.onEnded) this.onEnded(); // 0 = ended
+            this.onState();
+          },
         },
       });
     });
@@ -49,6 +53,21 @@ export class LoopPlayer {
     clearInterval(this._poll);
     try { this.player && this.player.destroy(); } catch { /* ignore */ }
     this.player = null;
+  }
+
+  /** Switch to another video in the same player (keeps autoplay permission on phones). */
+  load(videoId, autoplay = true) {
+    this.videoId = videoId;
+    this.loopA = this.loopB = null;
+    this.looping = false;
+    if (!this.player) return;
+    if (autoplay) this.player.loadVideoById(videoId); else this.player.cueVideoById(videoId);
+  }
+
+  isPlaying() { return !!this.player && this.player.getPlayerState() === 1; }
+  togglePlay() {
+    if (!this.player) return;
+    if (this.isPlaying()) this.player.pauseVideo(); else this.player.playVideo();
   }
 
   time() { return this.player ? this.player.getCurrentTime() : 0; }

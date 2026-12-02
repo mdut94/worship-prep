@@ -144,3 +144,8 @@ input[type=search] { margin-bottom: 10px; }
   .grid3 { grid-template-columns: 1fr 1fr; }
   .grid3 label:last-child { grid-column: span 2; }
 }
+
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
+.toggle input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--primary); }
+#ptitle { display: block; font-size: 1.15rem; margin: 2px 0; }
+#upnext { margin: 6px 2px; }
