@@ -33,7 +33,7 @@ const EXAMPLE_SONG = {
 };
 
 function emptyData() {
-  return { version: 1, songs: [EXAMPLE_SONG], setlists: [] };
+  return { version: 1, songs: [EXAMPLE_SONG], setlists: [], moves: [], progress: {}, log: [] };
 }
 
 let data = load();
@@ -43,7 +43,14 @@ function load() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyData();
     const parsed = JSON.parse(raw);
-    return { version: 1, songs: parsed.songs || [], setlists: parsed.setlists || [] };
+    return {
+      version: 1,
+      songs: parsed.songs || [],
+      setlists: parsed.setlists || [],
+      moves: parsed.moves || [],      // your own recorded moves
+      progress: parsed.progress || {}, // moveId -> { keys: { C: true, … }, last }
+      log: parsed.log || [],           // practice sessions
+    };
   } catch {
     return emptyData();
   }
@@ -107,6 +114,57 @@ export function deleteSetlist(id) {
   save();
 }
 
+// ---- Moves (your own; built-ins live in moves.js) ----
+export function userMoves() { return [...data.moves]; }
+export function getUserMove(id) { return data.moves.find((m) => m.id === id) || null; }
+export function saveMove(move) {
+  move.updatedAt = Date.now();
+  const i = data.moves.findIndex((m) => m.id === move.id);
+  if (i >= 0) data.moves[i] = move; else data.moves.push(move);
+  save();
+  return move;
+}
+export function deleteMove(id) {
+  data.moves = data.moves.filter((m) => m.id !== id);
+  delete data.progress[id];
+  data.songs.forEach((s) => { if (s.moveIds) s.moveIds = s.moveIds.filter((x) => x !== id); });
+  save();
+}
+
+// ---- Progress: which keys you can play a move in ----
+export function progress(moveId) {
+  return data.progress[moveId] || { keys: {}, last: 0 };
+}
+export function setKeyMastered(moveId, key, on = true) {
+  const p = data.progress[moveId] || { keys: {}, last: 0 };
+  if (on) p.keys[key] = Date.now(); else delete p.keys[key];
+  p.last = Date.now();
+  data.progress[moveId] = p;
+  save();
+  return p;
+}
+export function touchMove(moveId) {
+  const p = data.progress[moveId] || { keys: {}, last: 0 };
+  p.last = Date.now();
+  data.progress[moveId] = p;
+  save();
+}
+
+// ---- Practice log ----
+export function log() {
+  return [...data.log].sort((a, b) => (b.start || 0) - (a.start || 0));
+}
+export function addLog(entry) {
+  const e = { id: uid(), ...entry, updatedAt: Date.now() };
+  data.log.push(e);
+  save();
+  return e;
+}
+export function deleteLog(id) {
+  data.log = data.log.filter((e) => e.id !== id);
+  save();
+}
+
 // ---- Backup ----
 export function exportJson() {
   return JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2);
@@ -115,7 +173,7 @@ export function exportJson() {
 export function importJson(text, mode = 'merge') {
   const incoming = JSON.parse(text);
   if (!Array.isArray(incoming.songs)) throw new Error('This file has no songs list.');
-  if (mode === 'replace') data = { version: 1, songs: [], setlists: [] };
+  if (mode === 'replace') data = { version: 1, songs: [], setlists: [], moves: [], progress: {}, log: [] };
   const upsert = (arr, item) => {
     const i = arr.findIndex((x) => x.id === item.id);
     if (i < 0) arr.push(item);
@@ -123,6 +181,12 @@ export function importJson(text, mode = 'merge') {
   };
   incoming.songs.forEach((s) => upsert(data.songs, s));
   (incoming.setlists || []).forEach((l) => upsert(data.setlists, l));
+  (incoming.moves || []).forEach((m) => upsert(data.moves, m));
+  (incoming.log || []).forEach((e) => upsert(data.log, e));
+  Object.entries(incoming.progress || {}).forEach(([id, p]) => {
+    const mine = data.progress[id] || { keys: {}, last: 0 };
+    data.progress[id] = { keys: { ...mine.keys, ...p.keys }, last: Math.max(mine.last || 0, p.last || 0) };
+  });
   save();
   return { songs: incoming.songs.length, setlists: (incoming.setlists || []).length };
 }

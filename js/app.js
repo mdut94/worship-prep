@@ -6,55 +6,17 @@ import {
 import { Metronome, TapTempo } from './metronome.js';
 import { LoopPlayer, fmtTime } from './youtube.js';
 import { fetchVideoInfo, splitVideoTitle } from './meta.js';
+import { app, esc, $, $$, go, prefs, keyOptions, nextSunday, header, tabs, runCleanups } from './ui.js';
+import * as practice from './practice.js';
 
-const app = document.getElementById('app');
 const metronome = new Metronome();
 let player = null;
-
-// ---------- small helpers ----------
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const $ = (sel, root = app) => root.querySelector(sel);
-const $$ = (sel, root = app) => [...root.querySelectorAll(sel)];
-const go = (hash) => { location.hash = hash; };
-
-const prefs = (() => {
-  const KEY = 'worship-prep.prefs';
-  let p = {};
-  try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* ignore */ }
-  return {
-    get: (k, d) => (k in p ? p[k] : d),
-    set: (k, v) => { p[k] = v; try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } },
-  };
-})();
-
-function keyOptions(selected, { blank = false } = {}) {
-  return (blank ? `<option value="">—</option>` : '') +
-    KEYS.map((k) => `<option value="${k}" ${k === selected ? 'selected' : ''}>${k}</option>`).join('');
-}
-
-function nextSunday() {
-  const d = new Date();
-  d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7));
-  return d.toISOString().slice(0, 10);
-}
-
-function header(title, { back = null, right = '' } = {}) {
-  return `<header class="bar">
-    ${back ? `<a class="btn icon" href="${back}" aria-label="Back">‹</a>` : '<span class="logo">♪</span>'}
-    <h1>${esc(title)}</h1>
-    <div class="right">${right}</div>
-  </header>`;
-}
-
-function tabs(active) {
-  const t = (href, label, id) => `<a href="${href}" class="${active === id ? 'on' : ''}">${label}</a>`;
-  return `<nav class="tabs">${t('#/', 'Songs', 'songs')}${t('#/sets', 'Setlists', 'sets')}${t('#/backup', 'Backup', 'backup')}</nav>`;
-}
 
 // ---------- router ----------
 function route() {
   if (player) { player.destroy(); player = null; }
   releaseWakeLock();
+  runCleanups();
   const [path, query] = location.hash.replace(/^#/, '').split('?');
   const params = new URLSearchParams(query || '');
   const parts = path.split('/').filter(Boolean);
@@ -68,6 +30,7 @@ function route() {
   if (view === 'set') return renderSetlist(parts[1]);
   if (view === 'backup') return renderBackup();
   if (view === 'play') return renderPlayAll(parts[1], params);
+  if (practice.routes[view]) return practice.routes[view](parts[1], params);
   go('#/');
 }
 window.addEventListener('hashchange', route);
@@ -198,6 +161,8 @@ function renderSong(id, params) {
 
       ${song.notes ? `<section class="panel notes">${esc(song.notes).replace(/\n/g, '<br>')}</section>` : ''}
 
+      <div id="tpanel"></div>
+
       <article class="chart" id="chart"></article>
 
       ${setlist ? `<div class="row pager">
@@ -208,6 +173,7 @@ function renderSong(id, params) {
     </main>`;
 
   // --- chart rendering ---
+  let redrawT = null; // transcription panel refresh (set below)
   const drawChart = () => {
     const shift = state.key && song.key ? keyDistance(song.key, state.key) : 0;
     $('#shift').textContent = shift ? `${shift > 0 ? '+' : ''}${shift} from ${song.key}` : '';
@@ -216,6 +182,7 @@ function renderSong(id, params) {
     el.style.fontSize = state.size + 'px';
     el.classList.toggle('nochords', hide);
     el.innerHTML = chartHtml(song, state.key, state.mode);
+    if (redrawT) redrawT();
   };
 
   $$('[data-t]').forEach((b) => b.addEventListener('click', () => {
@@ -237,6 +204,14 @@ function renderSong(id, params) {
   }));
   $('#aplus').addEventListener('click', () => { state.size = Math.min(34, state.size + 1); prefs.set('size', state.size); drawChart(); });
   $('#aminus').addEventListener('click', () => { state.size = Math.max(11, state.size - 1); prefs.set('size', state.size); drawChart(); });
+
+  // --- transcription tracking ---
+  const tp = practice.transcriptionPanel(song, {
+    getKey: () => state.key || song.key,
+    setKey: (k) => { state.key = k; $('#keysel').innerHTML = keyOptions(state.key); saveSetKey(); drawChart(); },
+  });
+  $('#tpanel').outerHTML = tp.html;
+  redrawT = tp.bind();
   drawChart();
 
   // --- click ---

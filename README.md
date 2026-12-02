@@ -1,6 +1,6 @@
 # Worship Prep
 
-A phone-friendly app for preparing church services: your repertoire, chord charts, YouTube references, setlists and a click, all in one place. It installs on your phone's home screen and works offline (except YouTube).
+A phone-friendly app for preparing church services and studying keys: your repertoire, chord charts, YouTube references, setlists, a click, and a piano practice studio that works with your MIDI keyboard. It installs on your phone's home screen and works offline (except YouTube).
 
 ## What version 1 does
 
@@ -14,6 +14,19 @@ A phone-friendly app for preparing church services: your repertoire, chord chart
 - **Play all:** play a whole setlist's YouTube references in order. It moves to the next song automatically, shows each chart in the service key, and keeps the screen awake.
 - **Open in YouTube:** sends the whole setlist to YouTube as one playlist. Open it in **Brave** with background play turned on (Settings → Media) to keep listening with the screen locked.
 - **Backup:** export and import a JSON file to back up your data or move it between your phone and PC.
+
+## Practice tab (piano and keys study)
+
+- **Moves library:** built-in progressions (2-5-1 major and minor, 3-6-2-5-1, walk-up with passing diminished, descending bass, tritone sub, minor plagal, backdoor, church shout), voicings (maj9, m9, So What, 13 shell, upper structure, 5sus, 7#9, 6/9, cluster, diminished), runs and licks, and nine scales and modes.
+- **Play it in any key:** every move is stored relative to the key, so pick any of the 12 keys or step around the circle of 4ths with ◀ ▶. You see the chord names and Nashville numbers, it plays back at your tempo (with loop), and the notes light up on the on-screen keyboard.
+- **Check me (MIDI):** play each chord or note on your keyboard. Wrong notes turn red and right ones green, and the app moves on when you've got it. After a clean run it can mark the key as learned and jump to the next key.
+- **12-key tracker:** for every move and every song, a grid shows which keys you can play it in.
+- **Record your own moves:** pick the key you're playing in, switch on **Record**, and play. Chords are captured when you let go of the keys, runs note by note. It names each chord and gives its number (for example `2m9`), so your transcription replays in any key.
+- **Chord finder:** play or tap any chord to see its name and its number in your song's key, plus the same chord in all 12 keys.
+- **Transcription tracking:** each song page has a Transcription section with stages (Listening, Chords, Voicings, Learned, All keys), the keys you've mastered, a **Next key ▶** button that transposes the chart, and the moves you found in the song.
+- **Practice timer and log:** start the timer from any move, song or the Practice page, then stop it to log the minutes with a note. Streaks and weekly totals are on the Practice page.
+
+**MIDI:** connect your keyboard by USB (an OTG adapter on phones) or Bluetooth MIDI, open the app in **Chrome or Brave on Android, or on a PC**, and tap **Connect**. iPhone browsers don't support MIDI.
 
 ## Chart format
 
@@ -40,10 +53,11 @@ python -m http.server 8000
 
 Then go to http://localhost:8000.
 
-Run the chord-engine tests with:
+Run the tests with:
 
 ```
 node tests/chords.test.mjs
+node tests/theory.test.mjs
 ```
 
 ## Put it on GitHub and your phone
@@ -77,14 +91,24 @@ js/app.js             screens and buttons
 js/chords.js          chord parsing, transposition, Nashville numbers, key guess
 js/metronome.js       Web Audio click + tap tempo
 js/youtube.js         YouTube player with speed + A–B loop
+js/practice.js        Practice tab: moves, MIDI checking, recorder, chord finder, log
+js/theory.js          chord recognition, Nashville numbers, keys, circle of 4ths
+js/moves.js           built-in progressions, voicings, runs, scales
+js/piano.js           piano sound + on-screen keyboard
+js/midi.js            MIDI keyboard input
+js/ui.js              shared screen helpers
 js/meta.js            title/artist lookup from a YouTube link
 js/store.js           saving data on the device + backup
 sw.js                 offline support
 manifest.webmanifest  makes it installable
-tests/                chord engine tests (Node)
+tests/                chord + theory tests (Node)
 ```
 
 ## Ideas for next versions
+
+- Practice in time: check chords against a click (timing, not just notes)
+- Spaced repetition: suggest which moves and keys to revisit today
+- Better piano sound (sampled)
 
 - Listen mode: detect the key and BPM through the phone's microphone
 - Share a setlist with the band through a link or QR code

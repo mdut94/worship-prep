@@ -149,3 +149,77 @@ input[type=search] { margin-bottom: 10px; }
 .toggle input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--primary); }
 #ptitle { display: block; font-size: 1.15rem; margin: 2px 0; }
 #upnext { margin: 6px 2px; }
+
+/* ---------- practice ---------- */
+.btn.small { min-height: 34px; padding: 0 10px; font-size: .85rem; }
+.midibar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin: 6px 0 10px; border-radius: 10px; background: var(--panel2); color: var(--muted); font-size: .88rem; }
+.midibar span { flex: 1; }
+.midibar.on { color: #3fbf7f; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin: 8px 0; }
+.stats div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
+.stats b { display: block; font-size: 1.3rem; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.tiles a { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; min-height: 84px; }
+.tiles b { display: block; margin-bottom: 2px; }
+.keygrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0 4px; }
+.kchip { min-height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.kchip.done { background: #2f9e6a; border-color: #2f9e6a; color: #fff; }
+.kchip.cur { outline: 2px solid var(--primary); outline-offset: 1px; }
+.steps { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; }
+.step { flex: 0 0 auto; min-width: 74px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; text-align: center; cursor: pointer; scroll-snap-align: center; }
+.step b { display: block; color: var(--accent); font-size: 1.05rem; }
+.step.cur { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary) inset; }
+.check .good { color: #3fbf7f; font-weight: 700; }
+.check .bad { color: var(--danger); font-weight: 700; }
+.check .warn { color: var(--accent); font-weight: 700; }
+.movepage #bpm { width: 70px; }
+
+/* on-screen piano */
+.piano { position: relative; height: 130px; margin: 6px 0 10px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.piano .k { position: absolute; top: 0; box-sizing: border-box; cursor: pointer; }
+.piano .w { bottom: 0; background: #f7f7f5; border: 1px solid #9a9a9a; border-radius: 0 0 6px 6px; }
+.piano .w span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #777; pointer-events: none; }
+.piano .b { height: 62%; background: #1d1d20; border-radius: 0 0 4px 4px; z-index: 2; }
+.piano .w.t { background: #bcd3ff; }
+.piano .b.t { background: #3b6fd8; }
+.piano .w.sel { background: #ffe3a3; }
+.piano .b.sel { background: #c98a12; }
+.piano .k.ok { background: #46c486 !important; }
+.piano .k.bad { background: #e5534b !important; }
+
+/* recorder */
+.steprow { display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+.steprow .sname { min-width: 80px; color: var(--accent); }
+.steprow .lbl { flex: 1; min-width: 0; }
+.steprow .beats { width: 64px; }
+.steprow small { flex: 1; }
+
+/* chord finder */
+.finder { text-align: center; padding: 12px 0 4px; }
+.finder b { display: block; font-size: 2.2rem; color: var(--accent); line-height: 1.2; }
+.finder span { display: block; font-size: 1.1rem; font-weight: 700; }
+.allkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.allkeys div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px; text-align: center; }
+.allkeys div.cur { border-color: var(--primary); }
+.allkeys b { display: block; color: var(--accent); }
+
+/* transcription panel */
+.transcribe summary { cursor: pointer; padding: 4px 0; }
+small.inline { display: inline; }
+.row.wrap .btn { flex: 1 1 auto; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .88rem; }
+.chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .9rem; padding: 2px 6px; }
+.logrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+
+/* practice timer chip */
+#timerchip {
+  position: fixed; left: 10px; right: 10px; bottom: calc(58px + env(safe-area-inset-bottom)); z-index: 6;
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; max-width: 800px; margin: 0 auto;
+  background: var(--panel); border: 1px solid var(--primary); border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+#timerchip span { font-variant-numeric: tabular-nums; font-weight: 700; }
+#timerchip b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-weight: 600; }
+body:has(#timerchip) main { padding-bottom: 80px; }
+.transcribe #taddmove { flex: 1 1 160px; min-width: 0; width: auto; max-width: 100%; }
+html, body { overflow-x: hidden; }
